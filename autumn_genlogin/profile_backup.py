@@ -11,12 +11,11 @@ import hashlib
 import io
 import json
 import os
-from pathlib import Path, PurePosixPath
-import re
 import secrets
 import shutil
 import stat
 import tarfile
+from pathlib import Path, PurePosixPath
 from uuid import uuid4
 
 from .locks import ProfileLease

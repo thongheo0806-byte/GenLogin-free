@@ -9,8 +9,8 @@ external-site actions. Not a GenLogin-equivalent live synchronizer.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 from uuid import UUID
 

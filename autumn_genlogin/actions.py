@@ -57,4 +57,5 @@ ACTIONS = MappingProxyType({
     "scroll_into_view": Action(("selector",)),
 })
 
+FIELDS = {name: definition.fields for name, definition in ACTIONS.items()}
 NUMERIC_FIELDS = frozenset({"seconds", "confidence"})

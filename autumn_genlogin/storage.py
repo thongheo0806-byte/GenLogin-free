@@ -2,19 +2,18 @@
 from __future__ import annotations
 
 import json
-from contextlib import contextmanager, closing
 import os
+import re
 import shutil
 import sqlite3
 import threading
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import UUID, uuid4
-import re
-from .locks import ProfileBusyError
 
+from .locks import ProfileBusyError, ProfileLease
 from .models import Profile
-from .locks import ProfileLease
 
 
 def data_home() -> Path:

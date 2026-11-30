@@ -5,13 +5,11 @@ The only metadata consumed is the local SQLite profile catalog.
 """
 from __future__ import annotations
 
-import os
 import shutil
 import sqlite3
-from contextlib import closing
 import tempfile
+from contextlib import closing
 from dataclasses import asdict, dataclass
-from pathlib import Path
 from uuid import UUID
 
 from .storage import Store

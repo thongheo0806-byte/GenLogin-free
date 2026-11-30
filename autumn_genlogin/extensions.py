@@ -12,13 +12,13 @@ import stat
 import tempfile
 import zipfile
 from contextlib import ExitStack
-from datetime import datetime, timezone
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from uuid import UUID, uuid4
 
-from .storage import Store
 from .locks import ProfileLease
+from .storage import Store
 
 MAX_FILES = 800
 MAX_TOTAL_BYTES = 25 * 1024 * 1024

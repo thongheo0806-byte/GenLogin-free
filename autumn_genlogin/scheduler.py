@@ -6,10 +6,10 @@ workflow steps or graph data and are dispatched to an injected browser manager.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 from dataclasses import dataclass
-import re
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 from uuid import UUID, uuid4

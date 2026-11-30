@@ -5,11 +5,10 @@ are data, not executable source. Recorder output can be converted to graphs.
 """
 from __future__ import annotations
 
-from copy import deepcopy
+import re
 from collections import deque
 from collections.abc import Awaitable, Callable
-from typing import Any
-import re
+from copy import deepcopy
 
 from .models import validated_steps
 

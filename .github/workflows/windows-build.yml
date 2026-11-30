@@ -7,6 +7,47 @@ on:
 permissions:
   contents: read
 jobs:
+  native-cloud-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check native reconciliation
+        run: |
+          cargo fmt --manifest-path rust/cloud-merge-rs/Cargo.toml --check
+          cargo clippy --locked --all-targets --manifest-path rust/cloud-merge-rs/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path rust/cloud-merge-rs/Cargo.toml
+      - name: Install optional native package
+        run: python -m pip install ./rust/cloud-merge-rs
+      - name: Test cloud transfer entry points with Rust enabled
+        env:
+          AUTUMN_CLOUD_MERGE_ENGINE: rust
+        run: |
+          python -m unittest discover -s tests -p test_cloud_transfer.py -v
+          python -m unittest discover -s tests -p test_native_cloud_merge.py -v
+  headless-schema-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test schemas and cloud previews with Tkinter unavailable
+        shell: bash
+        run: |
+          set -euo pipefail
+          no_tk_dir=$(mktemp -d)
+          trap 'rm -rf "$no_tk_dir"' EXIT
+          printf 'raise ModuleNotFoundError("Tkinter intentionally unavailable")\n' > "$no_tk_dir/tkinter.py"
+          export PYTHONPATH="$no_tk_dir:$PWD"
+          for suite in test_action_schema_equivalence test_visual_workflow test_ui_tab_modularity test_cloud_transfer; do
+            python -m unittest discover -s tests -p "$suite.py" -v
+          done
   unit-tests:
     runs-on: windows-latest
     steps:
@@ -17,10 +58,10 @@ jobs:
           cache: pip
       - name: Install runtime and optional vision test requirements
         run: python -m pip install -r requirements-vision.txt
-      - name: Check locks module imports with Ruff
+      - name: Check application imports with Ruff
         run: |
           python -m pip install ruff==0.11.13
-          python -m ruff check --select F401,E402,I autumn_genlogin/locks.py
+          python -m ruff check --select F401,E402,I autumn_genlogin/
       - name: Assert OpenCV present on vision test lane
         run: python -c "import cv2; print(cv2.__version__)"
       - name: No retired browser manager imports

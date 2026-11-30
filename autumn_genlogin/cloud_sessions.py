@@ -11,11 +11,11 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 from uuid import UUID, uuid4
 
-from .profile_backup import MAGIC, MAGIC_V2, HEADER_SIZE, TAG_SIZE
+from .profile_backup import HEADER_SIZE, MAGIC, MAGIC_V2, TAG_SIZE
 
 PART_SIZE = 256 * 1024
 MAX_ARCHIVE = 16 * 1024 * 1024

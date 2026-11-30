@@ -1,11 +1,11 @@
 """Validated local profile settings. No anti-detection guarantees are made."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
 import re
+from dataclasses import asdict, dataclass, field
 from ipaddress import ip_address
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .actions import ACTIONS, NUMERIC_FIELDS, valid_http_url
 

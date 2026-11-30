@@ -6,8 +6,8 @@ All actual DB I/O is performed by App._run_ui_task workers.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 import tkinter as tk
+from datetime import datetime, timedelta
 from tkinter import messagebox, ttk
 
 

@@ -8,12 +8,11 @@ mandatory before any EXE release decision.
 """
 from __future__ import annotations
 
-from datetime import date
-from hashlib import sha256
 import json
-from pathlib import Path
 import re
 import sys
+from datetime import date
+from pathlib import Path
 
 FORMAT = "AutumnGenLogin/titan-evidence-1"
 REQUIRED_CASES = (

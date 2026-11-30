@@ -4,12 +4,13 @@ Worker tasks must capture Tk values on the UI thread before submission.
 """
 from __future__ import annotations
 
-from pathlib import Path
-from uuid import uuid4
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
+from uuid import uuid4
 
 from .cloud_sessions import CloudSessionHandoff
+from .cloud_transfer import preview_pull, preview_push
 from .team_sync import CloudClient, safe_profile_metadata
 
 
@@ -270,7 +271,7 @@ class CloudTabMixin:
 
     def cloud_sync(self,name,direction):
         from copy import deepcopy
-        from .cloud_merge import merge_cloud_documents
+
         if not self.cloud:
             return messagebox.showinfo("Team sync","Log in first",parent=self.root)
         client=self.cloud
@@ -297,21 +298,9 @@ class CloudTabMixin:
             baseline=self.cloud_bases.get(scope)
             expected_rev,base_doc=(baseline if baseline else (None,None))
             def inspect():
-                local_doc=safe_profile_metadata(self.store) if name=="profiles" else doc
-                remote_rev,remote_doc=client.pull(team_id,name,passphrase)
-                if expected_rev is not None and (
-                    remote_rev < expected_rev or
-                    (remote_rev==expected_rev and remote_doc!=base_doc)
-                ):
-                    return {"conflicts":("remote-revision-regressed",)}
-                merged,conflicts=merge_cloud_documents(
-                    name,base_doc,local_doc,remote_doc)
-                if conflicts:
-                    return {"conflicts":conflicts}
-                return {"revision":remote_rev,"remote":remote_doc,
-                        "merged":merged,"local":local_doc,
-                        "needs_review":remote_doc is not None and
-                                        remote_doc!=base_doc}
+                return preview_push(
+                    client, self.store, team_id, name, passphrase,
+                    (expected_rev, base_doc), doc)
             def inspected(state):
                 if state.get("conflicts"):
                     self.cloud_status.set("Conflict: no upload; review remote document first")
@@ -361,26 +350,8 @@ class CloudTabMixin:
             # network, SQLite and merge computation in the background.
             prior=deepcopy(self.cloud_bases.get(scope))
             def task():
-                revision,doc=client.pull(team_id,name,passphrase)
-                state={"revision":revision,"doc":doc}
-                if not doc or name!="profiles":
-                    return state
-                from .cloud_merge import prepare_cloud_profile_pull
-                if prior is not None and (revision<prior[0] or
-                        (revision==prior[0] and doc!=prior[1])):
-                    return {**state,"conflicts":("remote-revision-regressed",)}
-                local_doc=safe_profile_metadata(self.store)
-                merged,conflicts=prepare_cloud_profile_pull(
-                    local_doc,doc,prior[1] if prior else None)
-                state["conflicts"]=conflicts
-                if conflicts:
-                    return state
-                before={item["id"]:item for item in local_doc["profiles"]}
-                changes=[item for item in merged["profiles"]
-                         if before.get(item["id"])!=item]
-                state["expected_local"]=local_doc
-                state["pending"]={"format":merged["format"],"profiles":changes}
-                return state
+                return preview_pull(
+                    client, self.store, team_id, name, passphrase, prior)
 
             def done(state):
                 # Discard replies from a login or team no longer displayed.

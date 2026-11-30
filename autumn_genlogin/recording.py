@@ -8,7 +8,6 @@ No desktop-wide input hooks, image streams, or cloud capture.
 """
 from __future__ import annotations
 
-from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass
 

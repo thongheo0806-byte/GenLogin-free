@@ -10,14 +10,15 @@ import base64
 import binascii
 import hashlib
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import (
-    Ed25519PrivateKey, Ed25519PublicKey,
-)
 from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
 
 SIGNED_FORMAT = "AutumnGenLogin/signed-miniapp-1"
 DOMAIN = b"AutumnGenLogin/miniapp-signature-v1\x00"

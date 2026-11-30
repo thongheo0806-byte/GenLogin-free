@@ -26,13 +26,14 @@ class AuthenticationBoundsTests(unittest.TestCase):
                 self.assertEqual(derive.call_args.kwargs,
                     {"log_n":hubmod.CURRENT_SCRYPT_LOG_N,"dklen":64})
 
-    def test_login_and_registration_share_fail_fast_capacity(self):
+    def test_login_and_registration_share_bounded_wait_capacity(self):
         held=[]
         try:
             for _ in range(hubmod.AUTH_KDF_SLOTS):
                 self.assertTrue(hubmod._AUTH_SLOTS.acquire(blocking=False))
                 held.append(True)
-            with patch.object(hubmod,"_scrypt_key") as derive:
+            with patch.object(hubmod,"_scrypt_key") as derive, patch.object(
+                    hubmod, "AUTH_SLOT_TIMEOUT", 0):
                 for operation in (
                     lambda:self.hub.login("existing","synthetic-valid-password"),
                     lambda:self.hub.login("missing","synthetic-valid-password"),
@@ -46,6 +47,37 @@ class AuthenticationBoundsTests(unittest.TestCase):
             for _ in held:
                 hubmod._AUTH_SLOTS.release()
         self.assertTrue(self.hub.login("existing","synthetic-valid-password"))
+
+    def test_authentication_waits_for_a_slot_and_releases_it(self):
+        slots = unittest.mock.Mock()
+        slots.acquire.return_value = True
+        with patch.object(hubmod, "_AUTH_SLOTS", slots):
+            with hubmod._auth_slot():
+                slots.acquire.assert_called_once_with(timeout=2.0)
+                slots.release.assert_not_called()
+            slots.release.assert_called_once_with()
+
+    def test_login_retries_503_once_with_jitter(self):
+        client = hubmod.CloudClient("http://127.0.0.1:8899")
+        busy = hubmod.HubError(503, "busy")
+        with patch.object(client, "request", side_effect=[busy, {"token": "fixture"}]) as request, \
+                patch.object(hubmod.time, "sleep") as sleep:
+            self.assertTrue(client.login("user", "password"))
+            self.assertEqual(client.token, "fixture")
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+            self.assertTrue(0.1 <= sleep.call_args.args[0] <= 0.5)
+
+    def test_login_does_not_retry_other_errors_or_retry_twice(self):
+        client = hubmod.CloudClient("http://127.0.0.1:8899")
+        for status, calls in ((401, 1), (429, 1), (503, 2)):
+            with self.subTest(status=status), \
+                    patch.object(client, "request", side_effect=hubmod.HubError(status, "fixture")) as request, \
+                    patch.object(hubmod.time, "sleep"):
+                with self.assertRaises(hubmod.HubError):
+                    client.login("user", "password")
+                self.assertEqual(request.call_count, calls)
+                self.assertIsNone(client.token)
 
     def test_auth_slot_released_on_derivation_failure(self):
         with patch.object(hubmod,"_scrypt_key",side_effect=RuntimeError("fixture")):

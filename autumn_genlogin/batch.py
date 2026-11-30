@@ -7,17 +7,17 @@ input text, extracted page content and credentials are never recorded here.
 """
 from __future__ import annotations
 
-from copy import deepcopy
-from datetime import datetime, timezone
 import re
 import threading
 import time
+from copy import deepcopy
+from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from .graph import validate_graph
-from .models import validated_steps
 from .batch_history import BatchJournal
+from .graph import validate_graph
 from .locks import ProfileLease
+from .models import validated_steps
 
 
 def _utc() -> str:

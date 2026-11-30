@@ -101,6 +101,11 @@ A separate `bounded_planner.py` experiment avoids executing model-written
 Python entirely. A fresh local Chromium fixture contains three randomly
 ordered synthetic buttons. Ollama sees only the observed option IDs and
 labels; its answer must be strict JSON selecting one enumerated option.
+The prompt explicitly names the target label, "Verify local fixture". Only
+the button order changes between trials. A passing run demonstrates constrained
+label selection, the execution pipeline and actual Ollama inference. It does
+not evaluate autonomous planning, discovery of an unknown goal or multi-step
+reasoning.
 The trusted Playwright executor performs exactly one click per trial.
 Success requires a matching server-side per-trial nonce signal from the
 fixture's trusted click event and the correct DOM result, in all three

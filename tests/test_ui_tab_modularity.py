@@ -2,6 +2,11 @@
 import inspect
 import unittest
 
+try:
+    import tkinter  # noqa: F401
+except ImportError as exc:
+    raise unittest.SkipTest("Tkinter is unavailable") from exc
+
 from autumn_genlogin.schedule_tab import ScheduleTabMixin
 from autumn_genlogin.batch_tab import BatchTabMixin
 from autumn_genlogin.ui import App, ProfileEditor

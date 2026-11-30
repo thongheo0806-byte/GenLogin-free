@@ -7,10 +7,8 @@ in-memory Playwright viewport screenshots and never calls a network service.
 from __future__ import annotations
 
 import hashlib
-import os
-from pathlib import Path
 import re
-import stat
+from pathlib import Path
 
 MAX_TEMPLATE_BYTES = 256 * 1024
 MAX_TEMPLATES = 200

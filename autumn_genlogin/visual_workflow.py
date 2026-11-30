@@ -5,14 +5,12 @@ It exports the same strict JSON steps as the automation engine.
 """
 from __future__ import annotations
 
-import json
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .actions import ACTIONS, NUMERIC_FIELDS
+from .actions import FIELDS, NUMERIC_FIELDS
 from .models import validated_steps
 
-FIELDS = {name: definition.fields for name, definition in ACTIONS.items()}
 DEFAULTS = {"url": "https://example.com", "selector": "h1", "text": "example", "seconds": "1", "confidence": "0.94", "template_id": "", "key": "Enter", "value": "value"}
 
 

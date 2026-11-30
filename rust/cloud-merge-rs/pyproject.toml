@@ -1,0 +1,14 @@
+[build-system]
+requires = ["maturin>=1.12,<2"]
+build-backend = "maturin"
+
+[project]
+name = "autumn-cloud-merge"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Optional native cloud metadata reconciliation for AutumnGenLogin"
+
+[tool.maturin]
+python-source = "python"
+module-name = "cloud_merge_rs._native"
+features = ["pyo3/extension-module"]

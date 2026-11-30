@@ -1,4 +1,5 @@
 import json
+import socket
 import tempfile
 import unittest
 from pathlib import Path
@@ -48,6 +49,14 @@ class APITests(unittest.TestCase):
             headers["Content-Type"] = "application/json"
         request = Request(self.url + path, method=method, headers=headers, data=None if data is None else json.dumps(data).encode())
         return urlopen(request, timeout=2)
+
+    def test_incomplete_headers_are_disconnected_after_io_timeout(self):
+        with patch("autumn_genlogin.api.REQUEST_IO_TIMEOUT", 0.1):
+            with socket.create_connection(self.api.server.server_address, timeout=2) as connection:
+                connection.sendall(b"GET /v1/health HTTP/1.1\r\nHost: localhost\r\n")
+                self.assertEqual(connection.recv(1024), b"")
+        with self.request("/v1/health", token=self.api.token) as response:
+            self.assertEqual(response.status, 200)
 
     def test_rejects_missing_token(self):
         with self.assertRaises(HTTPError) as ctx:

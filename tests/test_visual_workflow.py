@@ -1,7 +1,7 @@
 """UI independent workflow schema tests and renderable action registry."""
 import unittest
 from autumn_genlogin.models import validated_steps
-from autumn_genlogin.visual_workflow import FIELDS
+from autumn_genlogin.actions import FIELDS
 
 
 class VisualWorkflowTests(unittest.TestCase):

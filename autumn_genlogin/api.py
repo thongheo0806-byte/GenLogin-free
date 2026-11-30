@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
+REQUEST_IO_TIMEOUT = 2.0
 
 class APIProblem(Exception):
     def __init__(self, status: int, message: str):
@@ -77,6 +78,10 @@ class LocalAPI:
         controller = self
 
         class Handler(BaseHTTPRequestHandler):
+            def setup(self):
+                super().setup()
+                self.connection.settimeout(REQUEST_IO_TIMEOUT)
+
             def log_message(self, *_):
                 return
 

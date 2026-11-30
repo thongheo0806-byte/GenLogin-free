@@ -11,8 +11,8 @@ import binascii
 import hashlib
 import hmac
 import json
-import secrets
 import re
+import secrets
 import sqlite3
 import threading
 import time
@@ -35,9 +35,9 @@ MAX_SCRYPT_LOG_N = 17
 SCRYPT_MAXMEM = 256 * 1024 * 1024
 SCRYPT_R = 8
 SCRYPT_P = 1
-# Shared across Hub instances in this process; fail fast instead of queuing
-# unbounded request threads behind memory-hard authentication work.
+# Shared across Hub instances. Bound both KDF concurrency and queue waiting.
 AUTH_KDF_SLOTS = 4
+AUTH_SLOT_TIMEOUT = 2.0
 _AUTH_SLOTS = threading.BoundedSemaphore(AUTH_KDF_SLOTS)
 _DUMMY_AUTH_SALT = secrets.token_bytes(16)
 _DUMMY_AUTH_DIGEST = bytes(64)
@@ -82,7 +82,7 @@ def _scrypt_key(secret: str, salt: bytes, *, log_n: int,
 
 @contextmanager
 def _auth_slot():
-    if not _AUTH_SLOTS.acquire(blocking=False):
+    if not _AUTH_SLOTS.acquire(timeout=AUTH_SLOT_TIMEOUT):
         raise HubError(503, "Authentication temporarily busy; retry later")
     try:
         yield
@@ -646,13 +646,24 @@ class CloudClient:
             with self._opener.open(req,timeout=10) as resp:
                 return json.loads(resp.read(MAX_DOCUMENT+4096))
         except urllib.error.HTTPError as exc:
-            try: msg=json.loads(exc.read(1024)).get("error","Request failed")
-            except Exception: msg="Request failed"
+            try:
+                try: msg=json.loads(exc.read(1024)).get("error","Request failed")
+                except Exception: msg="Request failed"
+            finally:
+                exc.close()
             raise HubError(exc.code,msg) from None
 
     def register(self,username,password): return self.request("POST","/register",{"username":username,"password":password})
     def login(self,username,password):
-        self.token=self.request("POST","/login",{"username":username,"password":password})["token"]
+        credentials = {"username": username, "password": password}
+        try:
+            result = self.request("POST", "/login", credentials)
+        except HubError as exc:
+            if exc.status != 503:
+                raise
+            time.sleep(0.1 + secrets.randbelow(401) / 1000)
+            result = self.request("POST", "/login", credentials)
+        self.token = result["token"]
         return True
     def logout(self):
         if self.token:
@@ -696,8 +707,9 @@ def merge_safe_profiles(store,document:dict,*,active=lambda _:False,
     """
     from dataclasses import replace
     from uuid import UUID
-    from .models import Profile
+
     from .cloud_merge import _profiles
+    from .models import Profile
     keys={"id","name","group_name","tags","browser","start_url","locale","timezone_id",
           "viewport_width","viewport_height"}
     if not isinstance(document,dict) or document.get("format")!="AutumnGenLogin/profile-metadata-1":

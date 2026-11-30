@@ -1,35 +1,35 @@
 """Tkinter desktop UI. The browser and HTTP API run off the GUI thread."""
 from __future__ import annotations
 
-from .schedule_tab import ScheduleTabMixin
-from .batch_tab import BatchTabMixin
-from .cloud_tab import CloudTabMixin
-from .miniapp_tab import MiniappTabMixin
-from .qa_sync_tab import QASyncTabMixin
-from .backup_tab import BackupTabMixin
-from .extension_tab import ExtensionTabMixin
-from .profiles_tab import ProfileEditor, ProfilesTabMixin
-from .ui_theme import ACCENT, BG, FG, MUTED, PANEL, PANEL2
-
 import json
-import threading
 import queue
+import threading
 import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from .api import LocalAPI
+from .backup_tab import BackupTabMixin
 from .batch import BatchRunner
-from .qa_sync import LocalQASynchronizer
-from .miniapps import MiniAppLibrary
+from .batch_tab import BatchTabMixin
 from .browser_shared import SharedBrowserManager
-from .graph_ui import GraphEditor
-from .scheduler import ScheduleStore, Scheduler
+from .cloud_tab import CloudTabMixin
 from .diagnostics import audit_store
-from .visual_workflow import WorkflowBuilder
+from .extension_tab import ExtensionTabMixin
+from .graph_ui import GraphEditor
+from .miniapp_tab import MiniappTabMixin
+from .miniapps import MiniAppLibrary
 from .models import validated_steps
+from .profiles_tab import ProfileEditor as ProfileEditor
+from .profiles_tab import ProfilesTabMixin
+from .qa_sync import LocalQASynchronizer
+from .qa_sync_tab import QASyncTabMixin
+from .schedule_tab import ScheduleTabMixin
+from .scheduler import Scheduler, ScheduleStore
 from .storage import Store
+from .ui_theme import ACCENT, BG, FG, MUTED, PANEL, PANEL2
+from .visual_workflow import WorkflowBuilder
 
 EXAMPLE_STEPS = [
     {"action": "goto", "url": "https://example.com"},

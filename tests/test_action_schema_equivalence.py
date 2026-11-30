@@ -10,7 +10,7 @@ from uuid import UUID
 
 from autumn_genlogin.models import validated_steps, valid_http_url
 from autumn_genlogin.recording import ALLOWED_RECORDED_ACTIONS
-from autumn_genlogin.visual_workflow import FIELDS
+from autumn_genlogin.actions import FIELDS
 
 LEGACY_FIELDS = {
     "goto": ("url",),

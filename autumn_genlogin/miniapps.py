@@ -6,19 +6,21 @@ of a workflow. Unsigned imports remain visibly unverified legacy drafts.
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import re
 from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
-import hashlib
-import json
 from pathlib import Path
-import re
 from urllib.parse import urlsplit
 
-from .models import validated_steps
 from .miniapp_signatures import (
-    SIGNED_FORMAT, publisher_fingerprint, verify_signed_package,
+    SIGNED_FORMAT,
+    publisher_fingerprint,
+    verify_signed_package,
 )
+from .models import validated_steps
 
 FORMAT = "AutumnGenLogin/miniapp-1"
 MAX_PACKAGE_BYTES = 65536
