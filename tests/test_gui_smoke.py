@@ -9,6 +9,30 @@ from unittest.mock import patch
 
 @unittest.skipUnless(os.environ.get("AUTUMN_GUI_SMOKE") == "1", "requires Windows desktop runner and AUTUMN_GUI_SMOKE=1")
 class TkinterSmokeTests(unittest.TestCase):
+    def test_bad_cloud_backend_configuration_keeps_desktop_usable(self):
+        import tkinter as tk
+        from autumn_genlogin.ui import App
+        from autumn_genlogin.cloud_transfer import get_merge_engine
+        from autumn_genlogin import cloud_merge
+
+        for engine in ("invalid", "rust"):
+            with self.subTest(engine=engine), tempfile.TemporaryDirectory() as home, \
+                    patch.dict(os.environ, {"AUTUMN_GENLOGIN_HOME": home,
+                                            "AUTUMN_CLOUD_MERGE_ENGINE": engine}), \
+                    patch("autumn_genlogin.cloud_transfer.importlib.import_module",
+                          side_effect=ModuleNotFoundError("fixture")) as load:
+                root = tk.Tk()
+                root.withdraw()
+                try:
+                    app = App(root)
+                    root.update_idletasks()
+                    self.assertIsNotNone(app.tree)
+                    load.assert_not_called()
+                    with self.assertLogs("autumn_genlogin.cloud_transfer", level="WARNING"):
+                        self.assertIs(get_merge_engine(), cloud_merge)
+                finally:
+                    root.destroy()
+
     def test_profile_extensions_and_visual_workflow_panels_construct(self):
         import tkinter as tk
         from autumn_genlogin.ui import App

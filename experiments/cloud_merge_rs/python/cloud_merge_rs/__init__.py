@@ -6,6 +6,8 @@ from . import _native
 import json as _json
 import math as _math
 
+MARKER_CODEC_VERSION = getattr(_native, "MARKER_CODEC_VERSION", 0)
+
 # Structured values cross as JSON text. JSON has no NaN, tuples, sets, bytes, big ints or
 # non-string keys: those travel as markers (see `js.rs`) and come back as Python values.
 _BIG = 2 ** 53
@@ -33,7 +35,7 @@ def _enc(v):
     if isinstance(v, (bytes, bytearray, memoryview)):
         return {"$bytes": list(bytes(v))}
     if isinstance(v, dict):
-        if all(isinstance(k, str) for k in v):
+        if all(isinstance(k, str) and not k.startswith("$") for k in v):
             return {k: _enc(x) for k, x in v.items()}
         return {"$dict": [[_enc(k), _enc(x)] for k, x in v.items()]}
     return {"$repr": repr(v)}

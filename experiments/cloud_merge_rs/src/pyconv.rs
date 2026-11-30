@@ -101,18 +101,19 @@ pub fn from_py(obj: &Bound<'_, PyAny>) -> Result<Value, String> {
         let dict = obj.cast::<PyDict>().map_err(|e| e.to_string())?;
         let mut map = Map::new();
         let mut pairs = Vec::new();
-        let mut string_keys = true;
+        let mut plain_keys = true;
         for (k, v) in dict.iter() {
             let value = from_py(&v)?;
             if let Ok(key) = k.extract::<String>() {
+                plain_keys &= !key.starts_with('$');
                 map.insert(key.clone(), value.clone());
                 pairs.push(json!([key, value]));
             } else {
-                string_keys = false;
+                plain_keys = false;
                 pairs.push(json!([from_py(&k)?, value]));
             }
         }
-        return Ok(if string_keys {
+        return Ok(if plain_keys {
             Value::Object(map)
         } else {
             json!({"$dict": pairs})
@@ -388,4 +389,32 @@ pub fn to_py(py: Python<'_>, v: &Value) -> PyResult<Py<PyAny>> {
             dict.into_any().unbind()
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn literal_marker_objects_survive_native_conversion() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let json = py.import("json")?;
+            for document in [
+                r#"{"name":{"$int":"5"}}"#,
+                r#"{"tags":{"$tuple":[1]}}"#,
+                r#"{"name":{"$bytes":[65]}}"#,
+                r#"{"$num":"abc"}"#,
+                r#"{"$int":"zz"}"#,
+                r#"{"$dict":[["$tuple",[1]]]}"#,
+                r#"{"$int":"5","ordinary":{"$num":"-0"}}"#,
+            ] {
+                let source = json.call_method1("loads", (document,))?;
+                let encoded = from_py(&source).map_err(pyo3::exceptions::PyValueError::new_err)?;
+                let restored = to_py(py, &encoded)?;
+                assert!(source.eq(restored.bind(py))?);
+            }
+            Ok(())
+        })
+    }
 }

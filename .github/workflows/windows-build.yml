@@ -19,17 +19,18 @@ jobs:
           components: rustfmt, clippy
       - name: Check native reconciliation
         run: |
-          cargo fmt --manifest-path rust/cloud-merge-rs/Cargo.toml --check
-          cargo clippy --locked --all-targets --manifest-path rust/cloud-merge-rs/Cargo.toml -- -D warnings
-          cargo test --locked --manifest-path rust/cloud-merge-rs/Cargo.toml
+          cargo fmt --manifest-path experiments/cloud_merge_rs/Cargo.toml --check
+          cargo clippy --locked --all-targets --manifest-path experiments/cloud_merge_rs/Cargo.toml -- -D warnings
+          cargo test --locked --manifest-path experiments/cloud_merge_rs/Cargo.toml
       - name: Install optional native package
-        run: python -m pip install ./rust/cloud-merge-rs
+        run: python -m pip install ./experiments/cloud_merge_rs
       - name: Test cloud transfer entry points with Rust enabled
         env:
           AUTUMN_CLOUD_MERGE_ENGINE: rust
         run: |
           python -m unittest discover -s tests -p test_cloud_transfer.py -v
           python -m unittest discover -s tests -p test_native_cloud_merge.py -v
+          python -m unittest discover -s tests -p test_cloud_merge_codec.py -v
   headless-schema-tests:
     runs-on: ubuntu-latest
     steps:
@@ -45,7 +46,7 @@ jobs:
           trap 'rm -rf "$no_tk_dir"' EXIT
           printf 'raise ModuleNotFoundError("Tkinter intentionally unavailable")\n' > "$no_tk_dir/tkinter.py"
           export PYTHONPATH="$no_tk_dir:$PWD"
-          for suite in test_action_schema_equivalence test_visual_workflow test_ui_tab_modularity test_cloud_transfer; do
+          for suite in test_action_schema_equivalence test_visual_workflow test_ui_tab_modularity test_cloud_transfer test_cloud_merge_codec; do
             python -m unittest discover -s tests -p "$suite.py" -v
           done
   unit-tests:

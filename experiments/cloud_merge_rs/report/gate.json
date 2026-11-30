@@ -44,7 +44,7 @@
     {
       "name": "tests",
       "passed": true,
-      "detail": "2 tests, 2 assertions; saved as the baseline once gate passes"
+      "detail": "2 tests, 2 assertions, none removed since the last passing gate"
     },
     {
       "name": "error cases",
@@ -59,7 +59,7 @@
     {
       "name": "build",
       "passed": true,
-      "detail": "built /workspace/GenLogin-free/rust/cloud-merge-rs/python/cloud_merge_rs"
+      "detail": "built /workspace/GenLogin-free/experiments/cloud_merge_rs/python/cloud_merge_rs"
     },
     {
       "name": "api",

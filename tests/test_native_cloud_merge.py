@@ -1,9 +1,12 @@
 """Differential regressions for the optional compiled reconciliation backend."""
+import json
 import os
+import random
 import unittest
 from copy import deepcopy
 from dataclasses import asdict
 from itertools import product
+from pathlib import Path
 
 from autumn_genlogin import cloud_merge
 from autumn_genlogin.graph import steps_to_graph
@@ -18,8 +21,7 @@ class NativeCloudMergeTests(unittest.TestCase):
 
         from autumn_genlogin import cloud_transfer
 
-        self.assertIs(cloud_transfer.merge_cloud_documents, cloud_merge_rs.merge_cloud_documents)
-        self.assertIs(cloud_transfer.prepare_cloud_profile_pull, cloud_merge_rs.prepare_cloud_profile_pull)
+        self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge_rs)
 
     def assert_equivalent(self, function, *arguments):
         import cloud_merge_rs
@@ -66,5 +68,28 @@ class NativeCloudMergeTests(unittest.TestCase):
 
     def test_invalid_metadata_keeps_error_contract(self):
         for document in (None, {}, [], {"format": cloud_merge.PROFILE_FORMAT, "profiles": [{}]}):
+            self.assert_equivalent("merge_cloud_documents", "profiles", None, document, None)
+            self.assert_equivalent("prepare_cloud_profile_pull", document, document)
+
+    def test_literal_marker_case_corpus_matches_python(self):
+        path = Path(__file__).resolve().parents[1] / "experiments/cloud_merge_rs/marker-cases.jsonl"
+        for number, line in enumerate(path.read_text().splitlines()):
+            case = json.loads(line)
+            with self.subTest(case=number):
+                self.assert_equivalent(case["fn"], *case["args"])
+
+    def test_seeded_marker_payloads_preserve_schema_errors(self):
+        rng = random.Random(30611)
+        row = {key: value for key, value in asdict(Profile(
+            id="00000000-0000-4000-8000-000000000001", name="Fixture")).items()
+               if key in cloud_merge.PROFILE_FIELDS}
+        keys = ("$int", "$num", "$tuple", "$bytes", "$set", "$dict", "$undefined", "$float")
+        atoms = ("1280", "abc", "zz", [65], [1], 1, None, {"$int": "5"})
+        for _ in range(300):
+            payload = deepcopy(rng.choice(atoms))
+            for _ in range(rng.randrange(1, 5)):
+                payload = {rng.choice(keys): payload}
+            document = {"format": cloud_merge.PROFILE_FORMAT, "profiles": [deepcopy(row)]}
+            document["profiles"][0][rng.choice(("name", "viewport_width", "browser"))] = payload
             self.assert_equivalent("merge_cloud_documents", "profiles", None, document, None)
             self.assert_equivalent("prepare_cloud_profile_pull", document, document)

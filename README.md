@@ -1,5 +1,7 @@
 # AutumnGenLogin 🌙
 
+Hướng dẫn [quản lý nhiều tài khoản và nhiều trang](docs/MULTI_ACCOUNT_WORKFLOW.md) mô tả cách dùng profile, nhóm dự án, nhiều tab, batch và sao lưu phiên.
+
 > **RELEASE HOLD as of 2026-11-18:** This repository contains **development source**, not a verified GenLogin-parity release. No EXE will be built or released until the [release gates](docs/RELEASE_GATES.md) have passed. The CI workflow deliberately performs tests only. Historical EXEs are not parity-certified.
 
 **Free, local-first browser profile studio for Windows**. This is an independent open-source implementation inspired by the *category* of browser profile managers. **Not affiliated with GenLogin; not a clone of its proprietary browser engine.**

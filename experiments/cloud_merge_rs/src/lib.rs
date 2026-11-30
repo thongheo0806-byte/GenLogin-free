@@ -131,6 +131,7 @@ fn prepare_cloud_profile_pull(
 #[pymodule]
 #[pyo3(name = "_native")]
 fn native_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add("MARKER_CODEC_VERSION", 2)?;
     m.add_function(wrap_pyfunction!(merge_cloud_documents, m)?)?;
     m.add_function(wrap_pyfunction!(prepare_cloud_profile_pull, m)?)?;
     Ok(())

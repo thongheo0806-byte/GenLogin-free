@@ -1,9 +1,11 @@
 """Cloud previews exercise merge safety without importing the desktop UI."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from autumn_genlogin import cloud_merge, cloud_transfer
 from autumn_genlogin.cloud_transfer import preview_pull, preview_push
 from autumn_genlogin.models import Profile
 from autumn_genlogin.storage import Store
@@ -54,3 +56,41 @@ class CloudTransferTests(unittest.TestCase):
         self.assertEqual(
             preview_pull(self.client, self.store, "team", "workflows", "passphrase", None),
             {"revision": 1, "doc": document})
+
+
+class MergeEngineSelectionTests(unittest.TestCase):
+    def test_selection_uses_current_environment_lazily(self):
+        native = Mock(MARKER_CODEC_VERSION=2)
+        with patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "python"}), \
+                patch.object(cloud_transfer.importlib, "import_module", return_value=native) as load:
+            self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
+            load.assert_not_called()
+            with patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "rust"}):
+                self.assertIs(cloud_transfer.get_merge_engine(), native)
+                load.assert_called_once_with("cloud_merge_rs")
+
+    def test_invalid_configuration_and_unavailable_native_fall_back(self):
+        for engine, failure in (("invalid", None), ("rust", ModuleNotFoundError("fixture")),
+                                ("rust", OSError("fixture"))):
+            with self.subTest(engine=engine, failure=failure), \
+                    patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": engine}), \
+                    patch.object(cloud_transfer.importlib, "import_module", side_effect=failure), \
+                    self.assertLogs(cloud_transfer.__name__, level="WARNING"):
+                self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
+
+    def test_workflow_pull_rejects_marker_objects_before_review(self):
+        client = Mock()
+        for bad in ({}, {"format": cloud_merge.WORKFLOW_FORMAT, "workflow": {"$tuple": []}},
+                    {"format": cloud_merge.WORKFLOW_FORMAT,
+                     "workflow": [{"action": "wait", "seconds": {"$int": "1"}}]}):
+            client.pull.return_value = (1, bad)
+            with self.subTest(document=bad), self.assertRaises(ValueError):
+                preview_pull(client, None, "team", "workflows", "passphrase", None)
+
+    def test_pre_fix_native_installation_falls_back_to_python(self):
+        for native in (object(), Mock(MARKER_CODEC_VERSION=1)):
+            with self.subTest(native=native), \
+                    patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "rust"}), \
+                    patch.object(cloud_transfer.importlib, "import_module", return_value=native), \
+                    self.assertLogs(cloud_transfer.__name__, level="WARNING"):
+                self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
