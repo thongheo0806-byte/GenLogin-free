@@ -31,7 +31,10 @@ AUTUMN_CLOUD_MERGE_ENGINE=rust python main.py
 The production default is Python. Backend selection happens lazily when a
 cloud preview needs reconciliation. Unknown engine settings, missing or
 incompatible native packages and pre-fix native builds produce a warning
-and select Python. Version 0.1.1 exposes MARKER_CODEC_VERSION=2 from the
+and select Python. The most recent engine setting is cached, including its
+fallback result, so repeated previews reuse it and emit one warning for that
+selection. Changing the engine setting resolves it again. Version 0.1.1
+exposes MARKER_CODEC_VERSION=2 from the
 compiled extension and Python package. Restart the application after
 upgrading an installed native package.
 
@@ -80,3 +83,8 @@ These regressions run in CI alongside the original recording gate.
 The generated `__init__.py`, `src/pyconv.rs` and native module capability
 declaration contain the codec fix. Preserve these changes when regenerating
 bindings and run the collision regressions after regeneration.
+
+The exported native functions return Python values through `pyconv::to_py`.
+A Rust regression exercises the emitted result tuple with escaped literal
+marker dictionaries. Python tests also check `_dec` on the corresponding
+transport envelope and the public native functions on marker-looking text.

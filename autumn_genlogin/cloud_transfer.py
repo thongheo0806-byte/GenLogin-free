@@ -3,17 +3,23 @@
 import importlib
 import logging
 import os
+from functools import lru_cache
 
 from .team_sync import safe_profile_metadata
 
 _LOGGER = logging.getLogger(__name__)
+SUPPORTED_CLOUD_DOCUMENTS = frozenset({"profiles", "workflows"})
 
 
 def get_merge_engine():
     """Resolve the optional experimental backend when a preview needs it."""
+    return _load_merge_engine(os.environ.get("AUTUMN_CLOUD_MERGE_ENGINE", "python"))
+
+
+@lru_cache(maxsize=1)
+def _load_merge_engine(requested):
     from . import cloud_merge
 
-    requested = os.environ.get("AUTUMN_CLOUD_MERGE_ENGINE", "python")
     if requested == "python":
         return cloud_merge
     if requested == "rust":
@@ -54,15 +60,13 @@ def preview_push(client, store, team_id, name, passphrase, baseline, document):
 def preview_pull(client, store, team_id, name, passphrase, baseline):
     revision, document = client.pull(team_id, name, passphrase)
     state = {"revision": revision, "doc": document}
-    if document is None:
+    if document is None or name not in SUPPORTED_CLOUD_DOCUMENTS:
         return state
     if name == "workflows":
         from .cloud_merge import _workflow
 
         state["doc"] = _workflow(document)
         return state
-    if name != "profiles":
-        raise ValueError("Unknown team document type")
     if baseline is not None and (
         revision < baseline[0]
         or (revision == baseline[0] and document != baseline[1])

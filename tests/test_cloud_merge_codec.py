@@ -72,3 +72,11 @@ class CloudMergeCodecTests(unittest.TestCase):
             self.assertEqual(restored, number)
             self.assertEqual(math.copysign(1, restored), math.copysign(1, number))
         self.assertTrue(math.isnan(self.codec._dec(self.codec._enc(float("nan")))))
+
+    def test_result_envelope_preserves_escaped_user_dictionaries(self):
+        wire = {"$tuple": [
+            {"$dict": [["$int", "zz"], ["nested", {"$dict": [["$bytes", [65]]]}]]},
+            {"$tuple": []},
+        ]}
+        self.assertEqual(
+            self.codec._dec(wire), ({"$int": "zz", "nested": {"$bytes": [65]}}, ()))

@@ -57,8 +57,22 @@ class CloudTransferTests(unittest.TestCase):
             preview_pull(self.client, self.store, "team", "workflows", "passphrase", None),
             {"revision": 1, "doc": document})
 
+    def test_unknown_pull_type_preserves_payload_without_merging(self):
+        for document in (None, {}, [], {"format": "future-1", "value": {"$int": "5"}}):
+            self.client.pull.return_value = (7, document)
+            with self.subTest(document=document), patch.object(cloud_transfer, "get_merge_engine") as engine:
+                result = preview_pull(
+                    self.client, None, "team", "future-document", "passphrase", None)
+                self.assertEqual(result["revision"], 7)
+                self.assertIs(result["doc"], document)
+                engine.assert_not_called()
+
 
 class MergeEngineSelectionTests(unittest.TestCase):
+    def setUp(self):
+        cloud_transfer._load_merge_engine.cache_clear()
+        self.addCleanup(cloud_transfer._load_merge_engine.cache_clear)
+
     def test_selection_uses_current_environment_lazily(self):
         native = Mock(MARKER_CODEC_VERSION=2)
         with patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "python"}), \
@@ -67,11 +81,13 @@ class MergeEngineSelectionTests(unittest.TestCase):
             load.assert_not_called()
             with patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "rust"}):
                 self.assertIs(cloud_transfer.get_merge_engine(), native)
+                self.assertIs(cloud_transfer.get_merge_engine(), native)
                 load.assert_called_once_with("cloud_merge_rs")
 
     def test_invalid_configuration_and_unavailable_native_fall_back(self):
         for engine, failure in (("invalid", None), ("rust", ModuleNotFoundError("fixture")),
                                 ("rust", OSError("fixture"))):
+            cloud_transfer._load_merge_engine.cache_clear()
             with self.subTest(engine=engine, failure=failure), \
                     patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": engine}), \
                     patch.object(cloud_transfer.importlib, "import_module", side_effect=failure), \
@@ -89,8 +105,18 @@ class MergeEngineSelectionTests(unittest.TestCase):
 
     def test_pre_fix_native_installation_falls_back_to_python(self):
         for native in (object(), Mock(MARKER_CODEC_VERSION=1)):
+            cloud_transfer._load_merge_engine.cache_clear()
             with self.subTest(native=native), \
                     patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "rust"}), \
                     patch.object(cloud_transfer.importlib, "import_module", return_value=native), \
                     self.assertLogs(cloud_transfer.__name__, level="WARNING"):
                 self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
+
+    def test_repeated_fallback_warns_and_loads_once(self):
+        with patch.dict(os.environ, {"AUTUMN_CLOUD_MERGE_ENGINE": "rust"}), \
+                patch.object(cloud_transfer.importlib, "import_module", side_effect=ModuleNotFoundError) as load, \
+                self.assertLogs(cloud_transfer.__name__, level="WARNING") as logs:
+            self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
+            self.assertIs(cloud_transfer.get_merge_engine(), cloud_merge)
+        load.assert_called_once_with("cloud_merge_rs")
+        self.assertEqual(len(logs.output), 1)

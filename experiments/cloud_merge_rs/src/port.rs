@@ -228,4 +228,31 @@ mod tests {
             Err("ValueError: Unknown team document type".to_string())
         );
     }
+
+    #[test]
+    fn returned_tuple_preserves_literal_marker_payloads() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let json = py.import("json")?;
+            for document in [
+                r#"{"name":{"$int":"zz"},"tags":{"$tuple":[1]}}"#,
+                r#"{"$dict":[["$bytes",[65]]],"nested":{"$num":"abc"}}"#,
+            ] {
+                let source = json.call_method1("loads", (document,))?;
+                let encoded = crate::pyconv::from_py(&source)
+                    .map_err(pyo3::exceptions::PyValueError::new_err)?;
+                let result = outcome(Some(encoded), vec![]);
+                let returned = crate::pyconv::to_py(py, &result)?;
+                assert!(returned.bind(py).is_instance_of::<pyo3::types::PyTuple>());
+                assert!(returned.bind(py).get_item(0)?.eq(source)?);
+                assert!(
+                    returned
+                        .bind(py)
+                        .get_item(1)?
+                        .is_instance_of::<pyo3::types::PyTuple>()
+                );
+            }
+            Ok(())
+        })
+    }
 }

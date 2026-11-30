@@ -10,7 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from uuid import uuid4
 
 from .cloud_sessions import CloudSessionHandoff
-from .cloud_transfer import preview_pull, preview_push
+from .cloud_transfer import SUPPORTED_CLOUD_DOCUMENTS, preview_pull, preview_push
 from .team_sync import CloudClient, safe_profile_metadata
 
 
@@ -272,6 +272,10 @@ class CloudTabMixin:
     def cloud_sync(self,name,direction):
         from copy import deepcopy
 
+        if name not in SUPPORTED_CLOUD_DOCUMENTS or direction not in {"push", "pull"}:
+            self.cloud_status.set("Unsupported cloud sync operation")
+            return messagebox.showwarning(
+                "Team sync", "Choose Profiles or Workflows and Push or Pull.", parent=self.root)
         if not self.cloud:
             return messagebox.showinfo("Team sync","Log in first",parent=self.root)
         client=self.cloud

@@ -13,9 +13,11 @@ class TkinterSmokeTests(unittest.TestCase):
         import tkinter as tk
         from autumn_genlogin.ui import App
         from autumn_genlogin.cloud_transfer import get_merge_engine
-        from autumn_genlogin import cloud_merge
+        from autumn_genlogin import cloud_merge, cloud_tab, cloud_transfer
 
+        self.addCleanup(cloud_transfer._load_merge_engine.cache_clear)
         for engine in ("invalid", "rust"):
+            cloud_transfer._load_merge_engine.cache_clear()
             with self.subTest(engine=engine), tempfile.TemporaryDirectory() as home, \
                     patch.dict(os.environ, {"AUTUMN_GENLOGIN_HOME": home,
                                             "AUTUMN_CLOUD_MERGE_ENGINE": engine}), \
@@ -28,6 +30,13 @@ class TkinterSmokeTests(unittest.TestCase):
                     root.update_idletasks()
                     self.assertIsNotNone(app.tree)
                     load.assert_not_called()
+                    with patch.object(app, "_cloud_action") as submit, \
+                            patch.object(cloud_tab.messagebox, "showwarning") as warning:
+                        for name, direction in (("future-document", "pull"), ("profiles", "unknown")):
+                            app.cloud_sync(name, direction)
+                        self.assertEqual(warning.call_count, 2)
+                        submit.assert_not_called()
+                        self.assertEqual(app.cloud_status.get(), "Unsupported cloud sync operation")
                     with self.assertLogs("autumn_genlogin.cloud_transfer", level="WARNING"):
                         self.assertIs(get_merge_engine(), cloud_merge)
                 finally:

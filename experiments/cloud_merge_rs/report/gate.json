@@ -34,7 +34,7 @@
     {
       "name": "size",
       "passed": true,
-      "detail": "213 lines of Rust for 149 lines of Python (1.4x)"
+      "detail": "239 lines of Rust for 149 lines of Python (1.6x)"
     },
     {
       "name": "literals",
@@ -44,7 +44,7 @@
     {
       "name": "tests",
       "passed": true,
-      "detail": "2 tests, 2 assertions, none removed since the last passing gate"
+      "detail": "3 tests, 5 assertions, none removed since the last passing gate"
     },
     {
       "name": "error cases",
